@@ -1336,6 +1336,21 @@ Expected<size_t> readNativeFileSlice(file_t FD, MutableArrayRef<char> Buf,
   return NumRead;
 }
 
+#if defined(__wasi__)
+// WASI has no advisory file locks.
+std::error_code tryLockFile(int FD, std::chrono::milliseconds Timeout,
+                            LockKind Kind) {
+  return make_error_code(errc::function_not_supported);
+}
+
+std::error_code lockFile(int FD, LockKind Kind) {
+  return make_error_code(errc::function_not_supported);
+}
+
+std::error_code unlockFile(int FD) {
+  return make_error_code(errc::function_not_supported);
+}
+#else
 std::error_code tryLockFile(int FD, std::chrono::milliseconds Timeout,
                             LockKind Kind) {
   auto Start = std::chrono::steady_clock::now();
@@ -1395,6 +1410,7 @@ std::error_code unlockFile(int FD) {
     return std::error_code();
   return errnoAsErrorCode();
 }
+#endif
 
 std::error_code closeFile(file_t &F) {
   sandbox::violationIfEnabled();
