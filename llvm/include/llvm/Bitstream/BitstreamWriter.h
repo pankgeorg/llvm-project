@@ -69,9 +69,9 @@ class BitstreamWriter {
 
   struct Block {
     unsigned PrevCodeSize;
-    size_t StartSizeWord;
+    uint64_t StartSizeWord;
     std::vector<std::shared_ptr<BitCodeAbbrev>> PrevAbbrevs;
-    Block(unsigned PCS, size_t SSW) : PrevCodeSize(PCS), StartSizeWord(SSW) {}
+    Block(unsigned PCS, uint64_t SSW) : PrevCodeSize(PCS), StartSizeWord(SSW) {}
   };
 
   /// BlockScope - This tracks the current blocks that we have entered.
@@ -96,12 +96,12 @@ class BitstreamWriter {
     return fdStream() ? fdStream()->tell() : 0;
   }
 
-  size_t GetBufferOffset() const {
+  uint64_t GetBufferOffset() const {
     return Buffer.size() + GetNumOfFlushedBytes();
   }
 
-  size_t GetWordIndex() const {
-    size_t Offset = GetBufferOffset();
+  uint64_t GetWordIndex() const {
+    uint64_t Offset = GetBufferOffset();
     assert((Offset & 3) == 0 && "Not 32-bit aligned");
     return Offset / 4;
   }
@@ -368,7 +368,7 @@ public:
     EmitVBR(CodeLen, bitc::CodeLenWidth);
     FlushToWord();
 
-    size_t BlockSizeWordIndex = GetWordIndex();
+    uint64_t BlockSizeWordIndex = GetWordIndex();
     unsigned OldCodeSize = CurCodeSize;
 
     // Emit a placeholder, which will be replaced when the block is popped.
@@ -397,8 +397,8 @@ public:
     FlushToWord();
 
     // Compute the size of the block, in words, not counting the size field.
-    size_t SizeInWords = GetWordIndex() - B.StartSizeWord - 1;
-    uint64_t BitNo = uint64_t(B.StartSizeWord) * 32;
+    uint64_t SizeInWords = GetWordIndex() - B.StartSizeWord - 1;
+    uint64_t BitNo = B.StartSizeWord * 32;
 
     // Update the block size field in the header of this sub-block.
     BackpatchWord(BitNo, SizeInWords);

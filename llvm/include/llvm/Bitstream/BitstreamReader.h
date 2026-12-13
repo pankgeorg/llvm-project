@@ -105,7 +105,7 @@ public:
   explicit SimpleBitstreamCursor(MemoryBufferRef BitcodeBytes)
       : SimpleBitstreamCursor(BitcodeBytes.getBuffer()) {}
 
-  bool canSkipToPos(size_t pos) const {
+  bool canSkipToPos(uint64_t pos) const {
     // pos can be skipped to if it is a valid address or one byte past the end.
     return pos <= BitcodeBytes.size();
   }
@@ -493,17 +493,17 @@ public:
     Expected<unsigned> MaybeNum = Read(bitc::BlockSizeWidth);
     if (!MaybeNum)
       return MaybeNum.takeError();
-    size_t NumFourBytes = MaybeNum.get();
+    uint64_t NumFourBytes = MaybeNum.get();
 
     // Check that the block wasn't partially defined, and that the offset isn't
     // bogus.
-    size_t SkipTo = GetCurrentBitNo() + NumFourBytes * 4 * 8;
+    uint64_t SkipTo = GetCurrentBitNo() + NumFourBytes * 4 * 8;
     if (AtEndOfStream())
       return createStringError(std::errc::illegal_byte_sequence,
                                "can't skip block: already at end of stream");
     if (!canSkipToPos(SkipTo / 8))
       return createStringError(std::errc::illegal_byte_sequence,
-                               "can't skip to bit %zu from %" PRIu64, SkipTo,
+                               "can't skip to bit %" PRIu64 " from %" PRIu64, SkipTo,
                                GetCurrentBitNo());
 
     if (Error Res = JumpToBit(SkipTo))
